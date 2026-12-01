@@ -94,6 +94,7 @@ dialog h3:first-of-type{border-top:0;padding-top:0;margin-top:10px}
 .prList img{width:40px;height:40px;object-fit:contain;background:#fff;border-radius:4px;flex:none}
 .prList span{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prList button{border:0;background:none;color:var(--mute);font-size:20px;min-width:40px;min-height:40px;cursor:pointer;border-radius:8px}
+.prN{width:64px!important;min-height:38px!important;padding:6px 8px!important;text-align:center;flex:none}
 .fillBtn{width:100%;margin-top:34px;border:1px solid var(--acc);background:none;color:var(--acc2);font:600 15px Archivo,sans-serif;border-radius:10px;min-height:44px;cursor:pointer}
 .chips button:disabled{opacity:.45;cursor:not-allowed}
 #printArea{display:none}
@@ -182,6 +183,8 @@ dialog h3:first-of-type{border-top:0;padding-top:0;margin-top:10px}
         <button data-s="rounded" aria-pressed="false">Afgerond</button>
         <button data-s="dots" aria-pressed="false">Rondjes</button>
       </div>
+      <label for="qEye">Vorm van de hoeken</label>
+      <select id="qEye"><option value="auto">Zelfde als de blokjes</option><option value="square">Vierkant</option><option value="rounded">Afgerond</option><option value="soft">Extra rond</option><option value="circle">Cirkel</option></select>
       <label for="qEc">Foutcorrectie</label>
       <select id="qEc"><option value="L">Laag (7%) – kleinste code</option><option value="M" selected>Normaal (15%)</option><option value="Q">Hoog (25%)</option><option value="H">Maximaal (30%) – voor print/sticker</option></select>
       <label for="qSize">Grootte code: <span id="qSizeV">800</span> px</label>
@@ -256,6 +259,11 @@ dialog h3:first-of-type{border-top:0;padding-top:0;margin-top:10px}
         <select id="cGrad"><option value="none">Geen, één kleur</option><option value="lin">Schuin verloop</option><option value="vert">Van boven naar onder</option><option value="rad">Vanuit het midden</option></select></div>
       <div id="cCode2Box" hidden><label for="cCode2">Tweede kleur</label><input type="color" id="cCode2" value="#2448ff"></div>
     </div>
+    <label class="chk"><input type="checkbox" id="cEyeOn"> Andere kleur voor de 3 hoeken (QR)</label>
+    <div class="row" id="cEyeBox" hidden>
+      <div><label for="cEyeOut">Buitenrand hoek</label><input type="color" id="cEyeOut" value="#22c33a"></div>
+      <div><label for="cEyeIn">Midden hoek</label><input type="color" id="cEyeIn" value="#22c33a"></div>
+    </div>
     <label class="chk"><input type="checkbox" id="cTrans"> Doorzichtige achtergrond (alleen PNG)</label>
     <p class="warn" id="warn" hidden></p>
   </section>
@@ -325,10 +333,12 @@ dialog h3:first-of-type{border-top:0;padding-top:0;margin-top:10px}
     <label class="chk"><input type="checkbox" id="prLock" checked> Schaal behouden</label>
 
     <h3>Aantal</h3>
-    <div class="row">
+    <p class="hint" id="prSheetHint">Stel bij het printvel hierboven per code in hoe vaak hij erop moet. Met "Vel vullen" wordt de rest van het vel aangevuld.</p>
+    <div class="row" id="prCountRow">
       <div><label for="prCount" id="prCountL">Aantal</label><input id="prCount" type="number" inputmode="numeric" min="1" max="500" step="1" value="1"></div>
-      <div><button type="button" class="fillBtn" id="prFill">Vel vullen</button></div>
+      <div></div>
     </div>
+    <button type="button" class="fillBtn" id="prFill" style="margin-top:10px">Vel vullen</button>
     <label class="chk"><input type="checkbox" id="prCut"> Snijlijnen om elke code</label>
 
     <div class="prPage" id="prPage" aria-hidden="true"></div>
@@ -2665,9 +2675,10 @@ const PRESETS=[
  ['Dennenappel',{cCode:'#4a2c14',cBg:'#fffaf2',cAcc:'#7a4a22',cTxt:'#5a3517',cLab:'#ffd79a',cOut:'#fffaf2',cGrad:'lin',cCode2:'#c4691c'}],
  ['Bos',{cCode:'#1f3d2a',cBg:'#f4f2e8',cAcc:'#24452f',cTxt:'#24452f',cLab:'#f4f2e8',cOut:'#f4f2e8',cGrad:'none'}],
  ['Zonsondergang',{cCode:'#7b1fa2',cBg:'#ffffff',cAcc:'#e2496b',cTxt:'#7b1fa2',cLab:'#ffffff',cOut:'#ffffff',cGrad:'lin',cCode2:'#e2496b'}],
- ['Zee',{cCode:'#0b4f6c',cBg:'#ffffff',cAcc:'#1a8fb8',cTxt:'#0b4f6c',cLab:'#ffffff',cOut:'#ffffff',cGrad:'rad',cCode2:'#1a8fb8'}]
+ ['Zee',{cCode:'#0b4f6c',cBg:'#ffffff',cAcc:'#1a8fb8',cTxt:'#0b4f6c',cLab:'#ffffff',cOut:'#ffffff',cGrad:'rad',cCode2:'#1a8fb8'}],
+ ['Kleurrijk',{cCode:'#1a1aff',cBg:'#ffffff',cAcc:'#1a1aff',cTxt:'#1a1aff',cLab:'#ffffff',cOut:'#ffffff',cGrad:'none',cEyeOn:true,cEyeOut:'#22c33a',cEyeIn:'#22c33a',qEye:'rounded'}]
 ];
-$('presets').innerHTML=PRESETS.map(([n,p],i)=>`<button data-i="${i}"><span class="sw" style="background:linear-gradient(135deg,${p.cAcc} 50%,${p.cGrad!=='none'?p.cCode2:p.cCode} 50%)"></span>${n}</button>`).join('');
+$('presets').innerHTML=PRESETS.map(([n,p],i)=>`<button data-i="${i}"><span class="sw" style="background:linear-gradient(135deg,${p.cEyeOn?p.cEyeOut:p.cAcc} 50%,${p.cGrad!=='none'?p.cCode2:p.cCode} 50%)"></span>${n}</button>`).join('');
 $('tpls').innerHTML=TPLS.map(([k,n])=>`<button data-t="${k}" aria-pressed="${k===tpl}"><canvas width="120" height="120"></canvas>${n}</button>`).join('');
 
 /* ---------- code maken ---------- */
@@ -2697,21 +2708,29 @@ function drawModules(g,q,n,m,cell,hole,shp){
   const inHole=(r,k)=>hole&&r>=hole[0]&&r<hole[1]&&k>=hole[0]&&k<hole[1];
   g.fillStyle='#000';
   for(let r=0;r<n;r++)for(let k=0;k<n;k++){
-    if(!q.isDark(r,k)||inHole(r,k)||(shp!=='square'&&fin(r,k)))continue;
+    if(!q.isDark(r,k)||inHole(r,k)||fin(r,k))continue;
     const x=(k+m)*cell,y=(r+m)*cell;
     if(shp==='square')g.fillRect(x,y,cell,cell);
     else if(shp==='dots'){g.beginPath();g.arc(x+cell/2,y+cell/2,cell*0.46,0,7);g.fill()}
     else{g.beginPath();g.roundRect(x+cell*0.04,y+cell*0.04,cell*0.92,cell*0.92,cell*0.32);g.fill()}
   }
-  if(shp!=='square'){
-    const R=shp==='dots'?[2.6,1.8,1.4]:[1.8,1.2,0.9];
-    for(const [fr,fc] of [[0,0],[0,n-7],[n-7,0]]){
-      const x=(fc+m)*cell,y=(fr+m)*cell;
-      g.beginPath();g.roundRect(x,y,7*cell,7*cell,R[0]*cell);g.roundRect(x+cell,y+cell,5*cell,5*cell,R[1]*cell);g.fill('evenodd');
-      g.beginPath();g.roundRect(x+2*cell,y+2*cell,3*cell,3*cell,R[2]*cell);g.fill();
-    }
+}
+function eyeStyle(){const e=$('qEye').value;return e!=='auto'?e:(shape==='dots'?'soft':shape==='rounded'?'rounded':'square')}
+function drawEyes(g,n,m,cell,part){ // part: 'out' | 'in' | 'both'
+  const st=eyeStyle(),R={square:[0,0,0],rounded:[1.8,1.2,0.9],soft:[2.6,1.8,1.4]}[st];
+  g.fillStyle='#000';
+  for(const [fr,fc] of [[0,0],[0,n-7],[n-7,0]]){
+    const x=(fc+m)*cell,y=(fr+m)*cell,cx=x+3.5*cell,cy=y+3.5*cell;
+    if(part!=='in'){g.beginPath();
+      if(st==='circle'){g.arc(cx,cy,3.5*cell,0,7);g.moveTo(cx+2.5*cell,cy);g.arc(cx,cy,2.5*cell,0,7)}
+      else{g.roundRect(x,y,7*cell,7*cell,R[0]*cell);g.roundRect(x+cell,y+cell,5*cell,5*cell,R[1]*cell)}
+      g.fill('evenodd')}
+    if(part!=='out'){g.beginPath();
+      if(st==='circle')g.arc(cx,cy,1.5*cell,0,7);else g.roundRect(x+2*cell,y+2*cell,3*cell,3*cell,R[2]*cell);
+      g.fill()}
   }
 }
+function solid(c,col){const g=c.getContext('2d');g.save();g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,c.width,c.height);g.restore();return c}
 
 function makeQr(data,target,useLogo){
   const ec=useLogo&&logo?'H':$('qEc').value;
@@ -2719,7 +2738,12 @@ function makeQr(data,target,useLogo){
   const n=q.getModuleCount(),m=+$('qMargin').value,cell=Math.max(1,Math.floor(target/(n+2*m))),px=cell*(n+2*m);
   let hole=null;
   if(useLogo&&logo&&$('qLogoClear').checked){let s=Math.round(n*$('qLogoSize').value/100)+2;if((n-s)%2)s++;hole=[(n-s)/2,(n+s)/2]}
-  const c=mk(px,px);drawModules(c.getContext('2d'),q,n,m,cell,hole,shape);paint(c);
+  const c=mk(px,px);drawModules(c.getContext('2d'),q,n,m,cell,hole,shape);
+  if($('cEyeOn').checked){
+    paint(c);
+    const eo=mk(px,px),ei=mk(px,px);drawEyes(eo.getContext('2d'),n,m,cell,'out');drawEyes(ei.getContext('2d'),n,m,cell,'in');
+    const g=c.getContext('2d');g.drawImage(solid(eo,$('cEyeOut').value),0,0);g.drawImage(solid(ei,$('cEyeIn').value),0,0);
+  }else{drawEyes(c.getContext('2d'),n,m,cell,'both');paint(c)}
   const o=onBg(c,0);
   if(useLogo&&logo){const g=o.getContext('2d'),box=n*cell*$('qLogoSize').value/100,sc=Math.min(box/logo.width,box/logo.height),w=logo.width*sc,h=logo.height*sc;g.imageSmoothingQuality='high';g.drawImage(logo,(px-w)/2,(px-h)/2,w,h)}
   o.info={n,px};return o;
@@ -2819,15 +2843,17 @@ function checkContrast(){
   const bg=$('cTrans').checked?$('cOut').value:$('cBg').value;
   const codes=[$('cCode').value].concat($('cGrad').value!=='none'?[$('cCode2').value]:[]);
   let w='';
+  const eyes=mode==='qr'&&$('cEyeOn').checked?[$('cEyeOut').value,$('cEyeIn').value]:[];
   if(codes.some(c=>ratio(c,bg)<3))w='Weinig verschil tussen code en achtergrond: de code scant mogelijk slecht.';
   else if(codes.some(c=>lum(c)>lum(bg)))w='Lichte code op donkere achtergrond: niet elke scanner kan dit lezen.';
+  else if(eyes.some(c=>ratio(c,bg)<1.8))w='De hoeken zijn erg licht: de code scant mogelijk slecht. Kies een iets donkerdere kleur.';
   $('warn').textContent=w;$('warn').hidden=!w;
 }
 
 /* ---------- tekenen ---------- */
 let thumbCode=null,thumbKey='';
 function drawThumbs(){
-  const key=[shape,$('cCode').value,$('cCode2').value,$('cGrad').value,$('cBg').value,$('cTrans').checked].join();
+  const key=[shape,$('qEye').value,$('cEyeOn').checked,$('cEyeOut').value,$('cEyeIn').value,$('cCode').value,$('cCode2').value,$('cGrad').value,$('cBg').value,$('cTrans').checked].join();
   if(key!==thumbKey){thumbKey=key;const keep=$('qMargin').value;$('qMargin').value=1;thumbCode=makeQr('Dennenappeltjes',90,false);$('qMargin').value=keep}
   const o=opts();if(!o.T&&!o.B)o.B='SCAN ME';
   for(const b of $('tpls').children){
@@ -2844,7 +2870,7 @@ function fail(msg){lastUrl='';$('label').innerHTML=`<div class="err"></div>`;$('
 function render(){
   $('qSizeV').textContent=$('qSize').value;$('qMarginV').textContent=$('qMargin').value;$('qLogoSizeV').textContent=$('qLogoSize').value;
   $('bWV').textContent=$('bW').value;$('bHV').textContent=$('bH').value;$('tSizeV').textContent=$('tSize').value;
-  $('bHint').textContent=hints[$('bType').value];$('cCode2Box').hidden=$('cGrad').value==='none';$('qEc').disabled=!!logo;
+  $('bHint').textContent=hints[$('bType').value];$('cCode2Box').hidden=$('cGrad').value==='none';$('cEyeBox').hidden=!$('cEyeOn').checked;$('qEc').disabled=!!logo;
   checkContrast();
   try{drawThumbs()}catch(e){}
   let code,desc,extra='';
@@ -2862,7 +2888,7 @@ function render(){
 let raf=0;const later=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(render)};
 
 /* ---------- opslaan / geschiedenis ---------- */
-const fields=['qText','wSsid','wPass','wSec','wHid','vFn','vLn','vTel','vMail','vOrg','vUrl','mTo','mSub','mBody','tNum','qEc','qSize','qMargin','qLogoSize','qLogoClear','bType','bVal','bTxt','bOwn','bW','bH','tTop','tBot','tFont','tSize','tUpper','cCode','cCode2','cGrad','cBg','cAcc','cTxt','cLab','cOut','cTrans'];
+const fields=['qText','wSsid','wPass','wSec','wHid','vFn','vLn','vTel','vMail','vOrg','vUrl','mTo','mSub','mBody','tNum','qEc','qSize','qMargin','qLogoSize','qLogoClear','bType','bVal','bTxt','bOwn','bW','bH','tTop','tBot','tFont','tSize','tUpper','cCode','cCode2','cGrad','cBg','cAcc','cTxt','cLab','cOut','cTrans','qEye','cEyeOn','cEyeOut','cEyeIn'];
 function snap(){const s={mode,kind,shape,tpl};for(const f of fields){const e=$(f);s[f]=e.type==='checkbox'?e.checked:e.value}return s}
 function restore(s){if(!s)return;for(const f of fields)if(f in s){const e=$(f);e.type==='checkbox'?e.checked=s[f]:e.value=s[f]}
   if(s.tpl)tpl=s.tpl;setShape(s.shape||'square',true);setKind(s.kind||'text',true);setMode(s.mode||'qr',true)}
@@ -2882,7 +2908,7 @@ $('tBar').addEventListener('click',()=>setMode('bar'));
 $('qrKinds').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setKind(b.dataset.k)});
 $('qShapes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setShape(b.dataset.s)});
 $('tpls').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tpl=b.dataset.t;render()}});
-$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=PRESETS[+b.dataset.i][1];for(const k in p)$(k).value=p[k];$('cTrans').checked=false;render()});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p={cEyeOn:false,...PRESETS[+b.dataset.i][1]};for(const k in p){const e=$(k);e.type==='checkbox'?e.checked=p[k]:e.value=p[k]}$('cTrans').checked=false;thumbKey='';render()});
 let lastFocus='tBot';
 for(const id of ['tTop','tBot'])$(id).addEventListener('focus',()=>lastFocus=id);
 $('quick').addEventListener('pointerdown',e=>e.preventDefault());
@@ -2920,12 +2946,14 @@ const num=id=>parseFloat(String($(id).value).replace(',','.'));
 const hesc=s=>String(s).replace(/[<&"]/g,c=>({'<':'&lt;','&':'&amp;','"':'&quot;'}[c]));
 
 function sheetSave(){store.set('qrb-sheet',sheet);try{if(JSON.stringify(sheet)!==localStorage.getItem('qrb-sheet'))throw 0}catch(e){toast('Printvel is te vol om te bewaren; het blijft alleen tot je de pagina sluit.')}sheetBtn()}
-function sheetBtn(){$('sheetAdd').textContent=sheet.length?`Op printvel (${sheet.length})`:'Op printvel';$('prSheetN').textContent=sheet.length}
+const sheetTotal=()=>sheet.reduce((a,x)=>a+(x.n||1),0);
+function sheetBtn(){const t=sheetTotal();$('sheetAdd').textContent=t?`Op printvel (${t})`:'Op printvel';$('prSheetN').textContent=t}
 $('sheetAdd').addEventListener('click',()=>{
   if(!lastUrl){toast('Er is nog geen code.');return}
-  if(sheet.some(x=>x.url===lastUrl)){toast('Deze code staat al op het printvel.');return}
+  const have=sheet.find(x=>x.url===lastUrl);
+  if(have){have.n=(have.n||1)+1;sheetSave();toast(`Deze code staat nu ${have.n}× op het printvel.`);return}
   if(sheet.length>=SHEET_MAX){toast(`Maximaal ${SHEET_MAX} codes op het printvel.`);return}
-  const im=new Image();im.onload=()=>{sheet.push({url:lastUrl,desc:lastDesc,ratio:im.width/im.height});sheetSave();toast(`Op printvel gezet (${sheet.length}). Kies Printen om ze samen te printen.`)};im.src=lastUrl;
+  const im=new Image();im.onload=()=>{sheet.push({url:lastUrl,desc:lastDesc,ratio:im.width/im.height,n:1});sheetSave();toast(`Op printvel gezet (${sheet.length}). Kies Printen om ze samen te printen.`)};im.src=lastUrl;
 });
 
 function paperSize(){
@@ -2934,7 +2962,7 @@ function paperSize(){
 }
 function prItems(){
   const n=Math.max(1,Math.min(500,Math.floor(num('prCount'))||1));
-  if(prSrc==='sheet')return sheet.flatMap(it=>Array(n).fill(it));
+  if(prSrc==='sheet')return sheet.flatMap(it=>Array(Math.max(0,it.n||1)).fill(it));
   return prCur?Array(n).fill(prCur):[];
 }
 function prLayout(){
@@ -2952,14 +2980,15 @@ function prLayout(){
   });
   L.count=items.length;return L;
 }
-function prUpdate(){
+function prUpdate(skipList){
   const custom=$('prPaper').value==='custom';$('prCustom').hidden=!custom;$('prOriBox').style.visibility=custom?'hidden':'';
   for(const b of $('prSrc').children)b.setAttribute('aria-pressed',b.dataset.v===prSrc);
   $('prSrc').children[1].disabled=!sheet.length;
   for(const b of $('prOri').children)b.setAttribute('aria-pressed',b.dataset.v===prOri);
-  $('prCountL').textContent=prSrc==='sheet'?'Aantal per code':'Aantal';
+  $('prCountRow').hidden=prSrc==='sheet';
   $('prList').hidden=prSrc!=='sheet';
-  $('prList').innerHTML=sheet.map((x,i)=>`<li><img src="${x.url}" alt=""><span>${hesc(x.desc)}</span><button type="button" data-i="${i}" aria-label="Verwijder ${hesc(x.desc)}">×</button></li>`).join('')+(sheet.length?'<li style="border:0;background:none;justify-content:flex-end"><button type="button" data-clear="1" class="linkBtn" style="font-size:14px;width:auto">Printvel leegmaken</button></li>':'');
+  $('prSheetHint').hidden=prSrc!=='sheet';
+  if(!skipList)$('prList').innerHTML=sheet.map((x,i)=>`<li><img src="${x.url}" alt=""><span>${hesc(x.desc)}</span><input type="number" class="prN" data-i="${i}" min="1" max="500" step="1" value="${x.n||1}" aria-label="Aantal ${hesc(x.desc)}">×<button type="button" data-i="${i}" aria-label="Verwijder ${hesc(x.desc)}">×</button></li>`).join('')+(sheet.length?'<li style="border:0;background:none;justify-content:flex-end"><button type="button" data-clear="1" class="linkBtn" style="font-size:14px;width:auto">Printvel leegmaken</button></li>':'');
   $('prSrcHint').textContent=prSrc==='sheet'?($('prLock').checked?'Alle codes krijgen hetzelfde vak; elke code past erin zonder vervorming.':'Alle codes worden precies op deze maat uitgerekt.'):(sheet.length?'':'Tip: met "Op printvel" zet je verschillende codes samen op één vel.');
   const L=prLayout(),pg=$('prPage');
   pg.style.aspectRatio=L.err&&!(L.pw>0&&L.ph>0)?'210/297':`${L.pw}/${L.ph}`;
@@ -2984,12 +3013,17 @@ for(const id of ['prPaper','prPW','prPH','prMargin','prGap','prCount','prCut'])$
 $('prPaper').addEventListener('change',prUpdate);
 $('prSrc').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){prSrc=b.dataset.v;$('prCount').value=1;prUpdate()}});
 $('prOri').addEventListener('click',e=>{const b=e.target.closest('button');if(b){prOri=b.dataset.v;prUpdate()}});
-$('prList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+$('prList').addEventListener('input',e=>{const t=e.target.closest('.prN');if(!t)return;const v=Math.floor(num2(t.value));if(v>=1&&v<=500){sheet[+t.dataset.i].n=v;sheetSave();prUpdateKeep()}});
+function num2(v){return parseFloat(String(v).replace(',','.'))}
+function prUpdateKeep(){prUpdate(true)}
+$('prList').addEventListener('click',e=>{const b=e.target.closest('button[data-i],button[data-clear]');if(!b)return;
   if(b.dataset.clear){sheet=[]}else sheet.splice(+b.dataset.i,1);
   sheetSave();if(!sheet.length)prSrc='one';prUpdate()});
 $('prFill').addEventListener('click',()=>{
   const c=$('prCount');c.value=1;const L=prLayout();if(L.err)return prUpdate();
-  c.value=prSrc==='sheet'?Math.max(1,Math.floor(L.per/Math.max(1,sheet.length))):L.per;prUpdate();
+  if(prSrc==='sheet'){const t=sheetTotal(),pages=Math.max(1,Math.ceil(t/L.per)),free=pages*L.per-t;
+    if(free>0){let k=0;for(let i=0;i<free;i++){sheet[k].n=(sheet[k].n||1)+1;k=(k+1)%sheet.length}}sheetSave();prUpdate();return}
+  c.value=L.per;prUpdate();
 });
 $('prBtn').addEventListener('click',()=>{
   if(!lastUrl&&!sheet.length){toast('Er is nog geen code om te printen.');return}
